@@ -1,0 +1,9 @@
+*.ipk
+__pycache__/
+*.pyc
+*.key
+*.pem
+*_rsa*
+.DS_Store
+Thumbs.db
+dist/

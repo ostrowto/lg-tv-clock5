@@ -1,0 +1,14 @@
+{
+  "id": "com.antigravity.clock5lgtv",
+  "version": "1.0.0",
+  "vendor": "Antigravity",
+  "type": "web",
+  "main": "index.html",
+  "title": "Clock5LGTV",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "iconColor": "#00E676",
+  "resolution": "1920x1080",
+  "uiRevision": "2",
+  "disableBackHistoryAPI": true
+}

@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Clock5LGTV</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: #000000;
+            color: #00FFFF;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: color 0.4s ease, opacity 0.8s ease-in-out;
+        }
+
+        #screen-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            width: 95vw;
+            max-width: 1800px;
+            transition: transform 1s ease-in-out, opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 1;
+        }
+
+        /* Dzień tygodnia */
+        #day-of-week {
+            font-size: 3.5vw;
+            font-weight: 300;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            opacity: 0.85;
+            margin-bottom: 1vh;
+            transition: font-size 0.4s ease;
+        }
+
+        /* Zegar główny HH:MM:SS */
+        #time-container {
+            display: flex;
+            justify-content: center;
+            align-items: baseline;
+            font-variant-numeric: tabular-nums;
+            margin: 1vh 0;
+            transition: transform 0.4s ease;
+        }
+
+        #time-hm {
+            font-size: 16vw;
+            font-weight: 700;
+            line-height: 0.95;
+            letter-spacing: -0.02em;
+            text-shadow: 0 0 40px rgba(0, 255, 255, 0.25);
+            transition: font-size 0.4s ease, letter-spacing 0.4s ease;
+        }
+
+        #time-sec {
+            font-size: 6vw;
+            font-weight: 400;
+            margin-left: 1.5vw;
+            opacity: 0.75;
+            transition: font-size 0.4s ease;
+        }
+
+        /* Dolny panel: Data / Imieniny z płynnym przenikaniem */
+        #bottom-panel {
+            min-height: 12vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-top: 2vh;
+            position: relative;
+            width: 100%;
+        }
+
+        .fade-text {
+            font-size: 3vw;
+            font-weight: 400;
+            letter-spacing: 0.05em;
+            transition: opacity 0.5s ease-in-out;
+            opacity: 1;
+        }
+
+        .holiday-badge {
+            font-size: 2.2vw;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            color: #FF5252;
+            margin-bottom: 0.5vh;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px rgba(255, 82, 82, 0.4);
+        }
+
+        .nameday-sub {
+            font-size: 2.4vw;
+            font-weight: 300;
+            opacity: 0.9;
+        }
+
+        /* ================= BLOCK MODE (ECO STEALTH) ================= */
+        /* Gdy aktywny Block Mode i zegar jest rozświetlony na 5 sekund */
+        body.mode-block #screen-container {
+            /* Minimalna, ultra-bezpieczna jasność (nie razi, diody ledwie tlą się na czerni) */
+            opacity: 0.38;
+            filter: contrast(0.9) brightness(0.85);
+        }
+
+        /* Ukrycie całego zegara w Block Mode (55s w każdej minucie) */
+        body.mode-block.block-dimmed #screen-container {
+            opacity: 0 !important;
+            pointer-events: none;
+        }
+
+        /* W Block Mode czas jest jeszcze większy i monumentalny */
+        body.mode-block #time-hm {
+            font-size: 22vw !important;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            text-shadow: none !important; /* Brak poświaty dla maksymalnej ochrony diod */
+        }
+
+        body.mode-block #time-sec {
+            font-size: 7vw !important;
+            opacity: 0.5;
+        }
+
+        body.mode-block #day-of-week {
+            font-size: 4vw !important;
+            letter-spacing: 0.2em;
+            opacity: 0.7;
+        }
+
+        body.mode-block .fade-text {
+            font-size: 3.5vw !important;
+            opacity: 0.8;
+        }
+
+        /* Palety kolorystyczne (przełączane pilotem OK/Enter) */
+        body.theme-cyan {
+            color: #00FFFF;
+        }
+        body.theme-cyan #time-hm {
+            text-shadow: 0 0 45px rgba(0, 255, 255, 0.3);
+        }
+
+        body.theme-gold {
+            color: #FFD700;
+        }
+        body.theme-gold #time-hm {
+            text-shadow: 0 0 45px rgba(255, 215, 0, 0.3);
+        }
+
+        body.theme-neon {
+            color: #39FF14;
+        }
+        body.theme-neon #time-hm {
+            text-shadow: 0 0 45px rgba(57, 255, 20, 0.3);
+        }
+
+        body.theme-white {
+            color: #E2E8F0;
+        }
+        body.theme-white #time-hm {
+            text-shadow: 0 0 35px rgba(226, 232, 240, 0.2);
+        }
+
+        body.theme-amber {
+            color: #FF9800;
+        }
+        body.theme-amber #time-hm {
+            text-shadow: 0 0 45px rgba(255, 152, 0, 0.3);
+        }
+
+        /* Pływające powiadomienie o zmianie trybu na ekranie */
+        #toast-banner {
+            position: fixed;
+            top: 40px;
+            background: rgba(20, 20, 30, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 14px 32px;
+            border-radius: 40px;
+            font-size: 1.8vw;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            color: #FFFFFF;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            opacity: 0;
+            transform: translateY(-20px);
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        #toast-banner.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Oznaczenie trybu w rogu */
+        #oled-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 30px;
+            font-size: 1.1vw;
+            opacity: 0.35;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            transition: opacity 0.5s ease;
+        }
+
+        body.mode-block.block-dimmed #oled-indicator {
+            opacity: 0 !important;
+        }
+    </style>
+</head>
+<body class="theme-cyan mode-block">
+    <div id="toast-banner">Tryb Block Mode (5s co minutę)</div>
+
+    <div id="screen-container">
+        <div id="day-of-week">---</div>
+        <div id="time-container">
+            <span id="time-hm">00:00</span>
+            <span id="time-sec">00</span>
+        </div>
+        <div id="bottom-panel">
+            <div id="holiday-row" class="holiday-badge" style="display: none;"></div>
+            <div id="dynamic-row" class="fade-text">---</div>
+        </div>
+    </div>
+
+    <div id="oled-indicator">Clock5LGTV • Block Mode (5s/min)</div>
+
+    <script src="calendar.js"></script>
+    <script>
+        const MONTHS_PL = [
+            "stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca",
+            "lipca", "sierpnia", "września", "października", "listopada", "grudnia"
+        ];
+
+        const DAYS_PL = [
+            "Niedziela", "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota"
+        ];
+
+        const THEMES = ["theme-cyan", "theme-gold", "theme-neon", "theme-white", "theme-amber"];
+        let currentThemeIndex = 0;
+
+        // Tryby pracy:
+        // 'block' = Eco Stealth Block Mode (czarny ekran przez 55s, 5s rozświetlenia co minutę na minimalnej jasności)
+        // 'continuous' = Tryb ciągły (zegar wyświetla się stale z Pixel Shiftem)
+        let activeMode = "block";
+
+        // Tymczasowe wybudzenie na żądanie (np. po kliknięciu pilotem w Block Mode)
+        let manualWakeUntil = 0;
+
+        const bodyEl = document.body;
+        const dayOfWeekEl = document.getElementById("day-of-week");
+        const timeHmEl = document.getElementById("time-hm");
+        const timeSecEl = document.getElementById("time-sec");
+        const holidayRowEl = document.getElementById("holiday-row");
+        const dynamicRowEl = document.getElementById("dynamic-row");
+        const containerEl = document.getElementById("screen-container");
+        const toastEl = document.getElementById("toast-banner");
+        const indicatorEl = document.getElementById("oled-indicator");
+
+        let lastShiftMinute = -1;
+        let toastTimeout = null;
+
+        function showToast(text) {
+            toastEl.textContent = text;
+            toastEl.classList.add("show");
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.remove("show");
+            }, 3000);
+        }
+
+        function toggleMode() {
+            if (activeMode === "block") {
+                activeMode = "continuous";
+                bodyEl.classList.remove("mode-block");
+                bodyEl.classList.remove("block-dimmed");
+                showToast("Tryb: Ciągły (standardowy z Pixel Shift)");
+                indicatorEl.textContent = "Clock5LGTV • Tryb Ciągły";
+            } else {
+                activeMode = "block";
+                bodyEl.classList.add("mode-block");
+                showToast("Tryb: Block Mode (5s co minutę na min. jasności)");
+                indicatorEl.textContent = "Clock5LGTV • Block Mode (5s/min)";
+            }
+        }
+
+        // Zmiana motywu koloru
+        function nextTheme() {
+            bodyEl.classList.remove(THEMES[currentThemeIndex]);
+            currentThemeIndex = (currentThemeIndex + 1) % THEMES.length;
+            bodyEl.classList.add(THEMES[currentThemeIndex]);
+            const themeNames = ["Cyjan", "Złoty", "Neon", "Biel", "Bursztyn"];
+            showToast(`Motyw: ${themeNames[currentThemeIndex]}`);
+        }
+
+        // Wybudzenie na 6 sekund po naciśnięciu dowolnego przycisku
+        function peekTime() {
+            manualWakeUntil = Date.now() + 6000;
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1; // 1..12
+            const day = now.getDate();
+            const dayOfWeek = now.getDay(); // 0..6
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = now.getSeconds();
+            const secStr = String(seconds).padStart(2, '0');
+
+            // Czas
+            timeHmEl.textContent = `${hours}:${minutes}`;
+            timeSecEl.textContent = secStr;
+
+            // Dzień tygodnia
+            dayOfWeekEl.textContent = DAYS_PL[dayOfWeek];
+
+            // 30-sekundowy cykl Clock5:
+            // 0..24s: Pełna Data
+            // 25..29s: Imieniny / Święto (5s)
+            // 30..54s: Pełna Data
+            // 55..59s: Imieniny / Święto (5s)
+            const isNameDayCycle = (seconds >= 25 && seconds <= 29) || (seconds >= 55 && seconds <= 59);
+
+            const holiday = getHoliday(year, month, day);
+            const nameDays = getNameDays(month, day);
+
+            if (isNameDayCycle) {
+                if (holiday) {
+                    holidayRowEl.style.display = "block";
+                    holidayRowEl.textContent = holiday;
+                } else {
+                    holidayRowEl.style.display = "none";
+                }
+                dynamicRowEl.innerHTML = `<span class="nameday-sub">Imieniny: <strong>${nameDays || '---'}</strong></span>`;
+            } else {
+                holidayRowEl.style.display = "none";
+                dynamicRowEl.textContent = `${day} ${MONTHS_PL[month - 1]} ${year}`;
+            }
+
+            // ================= LOGIKA BLOCK MODE =================
+            if (activeMode === "block") {
+                // Świeci przez pierwsze 5 sekund każdej minuty (00, 01, 02, 03, 04)
+                // LUB gdy użytkownik kliknął pilota (peekTime)
+                const isAutoActive = (seconds >= 0 && seconds <= 4);
+                const isManualActive = (Date.now() < manualWakeUntil);
+
+                if (isAutoActive || isManualActive) {
+                    bodyEl.classList.remove("block-dimmed");
+                } else {
+                    bodyEl.classList.add("block-dimmed");
+                }
+            } else {
+                bodyEl.classList.remove("block-dimmed");
+            }
+
+            // OLED Pixel Shift & Pozycjonowanie w Block Mode:
+            // Co 1 minutę przestawiamy zegar w inną pozycję,
+            // dzięki czemu za każdym razem zapalają się zupełnie inne piksele matrycy OLED!
+            const curMin = now.getMinutes();
+            if (curMin !== lastShiftMinute) {
+                lastShiftMinute = curMin;
+                if (activeMode === "block") {
+                    // W Block Mode dynamicznie zmieniamy położenie bloku (góra, dół, lewo, prawo)
+                    const positions = [
+                        { x: 0, y: 0 },
+                        { x: -30, y: -25 },
+                        { x: 30, y: 25 },
+                        { x: -25, y: 20 },
+                        { x: 25, y: -20 },
+                        { x: 0, y: -35 },
+                        { x: 0, y: 35 }
+                    ];
+                    const pos = positions[curMin % positions.length];
+                    containerEl.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+                } else {
+                    // W trybie ciągłym subtelny mikro-shift o 2-4 piksele
+                    const shiftX = (curMin % 5) - 2;
+                    const shiftY = ((curMin * 3) % 5) - 2;
+                    containerEl.style.transform = `translate(${shiftX * 4}px, ${shiftY * 4}px)`;
+                }
+            }
+        }
+
+        // Obsługa pilota LG (Magic Remote)
+        window.addEventListener("keydown", (e) => {
+            peekTime();
+
+            // Strzałka W GÓRĘ (38) lub W DÓŁ (40) -> Przełączanie Tryb Ciągły <-> Block Mode
+            if (e.keyCode === 38 || e.keyCode === 40) {
+                toggleMode();
+                return;
+            }
+
+            // OK / Enter (13) / Space (32) / Strzałka w prawo/lewo (37/39) -> Zmiana koloru
+            if (e.keyCode === 13 || e.keyCode === 32 || e.keyCode === 37 || e.keyCode === 39 || e.keyCode === 415) {
+                nextTheme();
+                return;
+            }
+
+            // Klawisz Żółty (405) lub Niebieski (406) na pilocie -> Toggle trybu
+            if (e.keyCode === 405 || e.keyCode === 406) {
+                toggleMode();
+                return;
+            }
+
+            // Back / Return (461 / 27) -> Wyjście
+            if (e.keyCode === 461 || e.keyCode === 27) {
+                if (window.close) window.close();
+            }
+        });
+
+        // Kliknięcie wskaźnikiem pilota Magic Remote na ekranie
+        document.body.addEventListener("click", () => {
+            peekTime();
+            // Jeśli zegar był schowany, samo kliknięcie go pokazuje; drugie kliknięcie przełącza kolor
+            if (bodyEl.classList.contains("block-dimmed")) {
+                bodyEl.classList.remove("block-dimmed");
+            } else {
+                nextTheme();
+            }
+        });
+
+        // Start
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        // ================= BLOKADA WYGASZACZA EKRANU (ANTI-SCREENSAVER) =================
+        // 1. webOS System API - bezpośrednie wyłączenie wygaszacza w systemie LG
+        function disableWebOSScreensaver() {
+            try {
+                if (window.webOSSystem && window.webOSSystem.setWindowProperty) {
+                    window.webOSSystem.setWindowProperty("screensaver", "disabled");
+                    window.webOSSystem.setWindowProperty("keepAlive", true);
+                }
+                if (window.PalmSystem && window.PalmSystem.enableScreensaver) {
+                    window.PalmSystem.enableScreensaver(false);
+                }
+            } catch (e) {}
+        }
+        disableWebOSScreensaver();
+        setInterval(disableWebOSScreensaver, 30000);
+
+        // 2. Web Screen Wake Lock API (nowoczesny standard WebKit)
+        let screenWakeLock = null;
+        async function acquireWakeLock() {
+            if ('wakeLock' in navigator) {
+                try {
+                    screenWakeLock = await navigator.wakeLock.request('screen');
+                    screenWakeLock.addEventListener('release', () => {
+                        screenWakeLock = null;
+                        setTimeout(acquireWakeLock, 1000);
+                    });
+                } catch (e) {}
+            }
+        }
+        acquireWakeLock();
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                acquireWakeLock();
+                disableWebOSScreensaver();
+            }
+        });
+
+        // 3. Niewidzialny strumień wideo 1 fps - uniwersalna metoda blokowania wygaszacza na Smart TV
+        // Żaden telewizor LG nie włączy wygaszacza, dopóki w tle odtwarzana jest treść wideo
+        try {
+            const dummyCanvas = document.createElement('canvas');
+            dummyCanvas.width = 2;
+            dummyCanvas.height = 2;
+            dummyCanvas.style.display = 'none';
+            document.body.appendChild(dummyCanvas);
+            const ctx = dummyCanvas.getContext('2d');
+
+            const dummyVideo = document.createElement('video');
+            dummyVideo.setAttribute('muted', '');
+            dummyVideo.setAttribute('autoplay', '');
+            dummyVideo.setAttribute('loop', '');
+            dummyVideo.setAttribute('playsinline', '');
+            dummyVideo.style.display = 'none';
+            dummyVideo.muted = true;
+            if (dummyCanvas.captureStream) {
+                dummyVideo.srcObject = dummyCanvas.captureStream(1);
+                dummyVideo.play().catch(() => {});
+            }
+            document.body.appendChild(dummyVideo);
+
+            setInterval(() => {
+                ctx.fillStyle = (Date.now() % 2 === 0) ? '#000000' : '#010101';
+                ctx.fillRect(0, 0, 2, 2);
+            }, 3000);
+        } catch (e) {}
+    </script>
+</body>
+</html>
