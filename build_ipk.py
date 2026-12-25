@@ -93,7 +93,13 @@ Description: Clock5LGTV OLED Clock for LG webOS
 
 
 if __name__ == "__main__":
+    import json
+
     base = os.path.dirname(os.path.abspath(__file__))
     src = os.path.join(base, "Clock5LGTV")
-    out = os.path.join(base, "com.antigravity.clock5lgtv_1.0.0_all.ipk")
-    create_ipk(src, out, app_id="com.antigravity.clock5lgtv", version="1.0.0")
+    with open(os.path.join(src, "appinfo.json"), "r", encoding="utf-8") as fp:
+        meta = json.load(fp)
+    app_id = meta.get("id", "com.antigravity.clock5lgtv")
+    version = meta.get("version", "1.1.0")
+    out = os.path.join(base, f"{app_id}_{version}_all.ipk")
+    create_ipk(src, out, app_id=app_id, version=version)
